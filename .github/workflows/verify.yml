@@ -1,0 +1,46 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check generated contract types
+        run: |
+          cd api && sha256sum --check openapi.json.sha256 && cd ..
+          npm run generate:api
+          git diff --exit-code -- src/generated/api.d.ts
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Check native deployment helpers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx
+          bash -n deploy/native/install.sh
+          python3 -m unittest discover -s deploy/native -p 'test_*.py'
+      - name: Prepare verified static site
+        run: |
+          mkdir bundle
+          tar -czf bundle/site.tar.gz -C dist .
+          printf '%s\n' "$GITHUB_SHA" > bundle/COMMIT
+          cd bundle && sha256sum site.tar.gz > site.tar.gz.sha256 && cd ..
+          bash deploy/native/install.sh --check bundle
+      - uses: actions/upload-artifact@v7
+        with:
+          name: teza-web-${{ github.sha }}
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 7

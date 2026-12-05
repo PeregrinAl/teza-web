@@ -1,0 +1,23 @@
+[Unit]
+Description=teza web and API reverse proxy
+After=network.target teza-backend.service
+
+[Service]
+Type=simple
+RuntimeDirectory=teza-web
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/bin/nginx -t -c /etc/teza/nginx.conf
+ExecStart=/usr/bin/nginx -c /etc/teza/nginx.conf -g "daemon off;"
+ExecReload=/usr/bin/nginx -c /etc/teza/nginx.conf -s reload
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/run/teza-web
+MemoryMax=192M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
