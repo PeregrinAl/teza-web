@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
 import { api, ApiError } from './api';
 
-vi.mock('./api', async importOriginal => ({ ...await importOriginal<typeof import('./api')>(), api: { me: vi.fn(), login: vi.fn(), logout: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() } }));
+vi.mock('./api', async importOriginal => ({ ...await importOriginal<typeof import('./api')>(), api: { me: vi.fn(), login: vi.fn(), logout: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), analyses: vi.fn(), analysis: vi.fn(), createAnalysis: vi.fn() } }));
 const mocks = vi.mocked(api);
 const question = { id: 'q1', title: 'Первый вопрос', description: 'Контекст', type: 'causal' as const, version: 3, updatedAt: '2026-12-05T12:00:00Z' };
 beforeEach(() => {
@@ -12,6 +12,7 @@ beforeEach(() => {
   mocks.me.mockResolvedValue({ username: 'editor' });
   mocks.list.mockResolvedValue({ items: [question], totalElements: 1, totalPages: 1, page: 0 });
   mocks.get.mockResolvedValue(question);
+  mocks.analyses.mockResolvedValue({ items: [], totalElements: 0, totalPages: 0, page: 0 });
 });
 
 it('shows a public landing and a failed login without exposing the password', async () => {
@@ -97,4 +98,47 @@ it('does not discard a dirty draft when cancellation is declined', async () => {
   vi.mocked(window.confirm).mockReturnValue(false);
   await user.click(screen.getByRole('button', { name: 'Отмена' }));
   expect(screen.getByLabelText(/Название/)).toHaveValue('Черновик');
+});
+
+it('creates a private analysis with exact text and reopens it from the list', async () => {
+  const text = '\nПосылка 🧪\nВывод <script>текст</script>.';
+  const analysis = { id: 'a1', questionId: 'q1', title: 'Учебный разбор', status: 'draft', source: { id: 's1', type: 'synthetic' as const, text, preparationNote: 'Собственный пример', version: 1, expired: false, expiresAt: '2027-01-05T12:00:00Z' } };
+  mocks.createAnalysis.mockResolvedValue(analysis); mocks.analysis.mockResolvedValue(analysis);
+  render(<App />); const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: /Первый вопрос/ }));
+  await user.click(screen.getByRole('button', { name: 'Создать разбор' }));
+  await user.type(screen.getByLabelText('Название разбора'), analysis.title);
+  await user.type(screen.getByLabelText('Подготовленный текст'), text);
+  await user.type(screen.getByLabelText('Происхождение и разрешённое использование'), 'Собственный пример');
+  await user.click(screen.getByRole('checkbox'));
+  mocks.analyses.mockResolvedValue({ items: [analysis], totalElements: 1, totalPages: 1, page: 0 });
+  await user.click(screen.getByRole('button', { name: 'Сохранить разбор' }));
+  expect(await screen.findByRole('article', { name: 'Сохранённый разбор' })).toHaveTextContent(analysis.title);
+  expect(mocks.createAnalysis).toHaveBeenCalledWith('q1', expect.objectContaining({ text, preparedTextConfirmed: true }));
+  expect(document.querySelector('.source-text')?.textContent).toBe(text);
+  expect(document.querySelector('.source-text script')).toBeNull();
+  await user.click(await screen.findByRole('button', { name: /Учебный разбор/ }));
+  await waitFor(() => expect(mocks.analysis).toHaveBeenCalledWith('q1', 'a1'));
+});
+
+it('retains an analysis through expired session and warns before discarding it', async () => {
+  mocks.createAnalysis.mockRejectedValue(new ApiError(401)); mocks.login.mockResolvedValue({ username: 'editor' });
+  render(<App />); const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: /Первый вопрос/ }));
+  await user.click(screen.getByRole('button', { name: 'Создать разбор' }));
+  await user.type(screen.getByLabelText('Название разбора'), 'Не потерять разбор');
+  await user.type(screen.getByLabelText('Подготовленный текст'), 'Подготовленная посылка и вывод.');
+  await user.type(screen.getByLabelText('Происхождение и разрешённое использование'), 'Учебный пример');
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByRole('button', { name: 'Сохранить разбор' }));
+  await screen.findByRole('heading', { name: 'Вход редактора' });
+  expect(screen.getByLabelText('Подготовленный текст')).toHaveValue('Подготовленная посылка и вывод.');
+  await user.type(screen.getByLabelText('Пароль'), 'synthetic-only');
+  await user.click(screen.getByRole('button', { name: 'Войти в teza →' }));
+  await waitFor(() => expect(screen.queryByLabelText('Пароль')).not.toBeInTheDocument());
+  expect(screen.getByLabelText('Название разбора')).toHaveValue('Не потерять разбор');
+  vi.mocked(window.confirm).mockReturnValue(false);
+  await user.click(screen.getByRole('button', { name: 'Закрыть форму' }));
+  expect(window.confirm).toHaveBeenCalled();
+  expect(screen.getByLabelText('Подготовленный текст')).toHaveValue('Подготовленная посылка и вывод.');
 });

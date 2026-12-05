@@ -6,6 +6,9 @@ export type QuestionPage = Schema['QuestionPageResponse'];
 export type QuestionInput = Schema['CreateQuestionRequest'];
 export type QuestionPatch = Schema['UpdateQuestionRequest'];
 export type Editor = Schema['EditorResponse'];
+export type Analysis = Schema['AnalysisResponse'];
+export type AnalysisPage = Schema['AnalysisPageResponse'];
+export type AnalysisInput = Schema['CreateAnalysisRequest'];
 type Csrf = Schema['CsrfResponse'];
 
 export class ApiError extends Error {
@@ -15,10 +18,10 @@ export class ApiError extends Error {
 export function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Не удалось связаться с сервером. Проверьте соединение и повторите.';
   switch (error.status) {
-    case 400: return 'Проверьте поля: название обязательно, описание — до 10 000 символов.';
+    case 400: return 'Проверьте обязательные поля и указанные ограничения длины.';
     case 401: return 'Сессия завершилась. Войдите снова — введённый текст сохранён на этой странице.';
     case 403: return 'Не удалось подтвердить действие. Обновите сессию и повторите.';
-    case 404: return 'Вопрос не найден. Обновите список.';
+    case 404: return 'Материал не найден или недоступен. Обновите список.';
     case 409: return 'Вопрос уже изменён в другом окне. Ваш текст сохранён. Откройте актуальную версию для сравнения.';
     case 429: return 'Слишком много попыток. Подождите минуту и повторите.';
     default: return 'Сервер временно недоступен. Попробуйте ещё раз.';
@@ -57,4 +60,7 @@ export const api = {
   get: (id: string) => request<Question>(`/questions/${encodeURIComponent(id)}`),
   create: (input: QuestionInput) => write<Question>('/questions', 'POST', JSON.stringify(input), 'application/json'),
   update: (id: string, input: QuestionPatch) => write<Question>(`/questions/${encodeURIComponent(id)}`, 'PATCH', JSON.stringify(input), 'application/json'),
+  analyses: (questionId: string, page = 0) => request<AnalysisPage>(`/questions/${encodeURIComponent(questionId)}/analyses?page=${page}&size=20`),
+  analysis: (questionId: string, id: string) => request<Analysis>(`/questions/${encodeURIComponent(questionId)}/analyses/${encodeURIComponent(id)}`),
+  createAnalysis: (questionId: string, input: AnalysisInput) => write<Analysis>(`/questions/${encodeURIComponent(questionId)}/analyses`, 'POST', JSON.stringify(input), 'application/json'),
 };

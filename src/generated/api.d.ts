@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions/{questionId}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{id}": {
         parameters: {
             query?: never;
@@ -34,6 +50,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update"];
+        trace?: never;
+    };
+    "/api/v1/questions/{questionId}/analyses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/auth/me": {
@@ -125,6 +157,39 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        CreateAnalysisRequest: {
+            title: string;
+            text: string;
+            /** @enum {string} */
+            sourceType: "synthetic" | "prepared";
+            preparationNote: string;
+            preparedTextConfirmed: boolean;
+        };
+        AnalysisResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            questionId?: string;
+            title?: string;
+            status?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            source?: components["schemas"]["SourceDocumentResponse"];
+        };
+        SourceDocumentResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            type?: "synthetic" | "prepared";
+            /** Format: int32 */
+            version?: number;
+            preparationNote?: string;
+            text?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            expired?: boolean;
+        };
         UpdateQuestionRequest: {
             /** Format: int64 */
             version: number;
@@ -143,6 +208,29 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        AnalysisPageResponse: {
+            items?: components["schemas"]["AnalysisSummaryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        AnalysisSummaryResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            questionId?: string;
+            title?: string;
+            status?: string;
+            /** @enum {string} */
+            sourceType?: "synthetic" | "prepared";
+            /** Format: date-time */
+            createdAt?: string;
         };
         EditorResponse: {
             username?: string;
@@ -208,6 +296,57 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnalysisPageResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Private draft created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnalysisResponse"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -252,6 +391,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QuestionResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnalysisResponse"];
                 };
             };
         };

@@ -1,5 +1,45 @@
 import { test, expect } from '@playwright/test';
 
+test('private analysis survives reopening and renders prepared text safely', async ({ page }) => {
+  const question = { id: 'q1', title: 'Учебный вопрос', type: 'practical', description: '', version: 0 };
+  let analysis: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/**', async route => {
+    const request = route.request(); const path = new URL(request.url()).pathname;
+    const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
+    if (path.endsWith('/me')) return json({ username: 'editor' });
+    if (path.endsWith('/csrf')) return json({ headerName: 'X-CSRF-TOKEN', token: 'fixture' });
+    if (path.endsWith('/analyses')) {
+      if (request.method() === 'POST') {
+        expect(request.headers()['x-csrf-token']).toBe('fixture');
+        const input = request.postDataJSON();
+        analysis = { id: 'a1', questionId: 'q1', title: input.title, status: 'draft', source: { id: 's1', type: input.sourceType, text: input.text, preparationNote: input.preparationNote, version: 1, expiresAt: '2027-01-05T12:00:00Z', expired: false } };
+        return json(analysis, 201);
+      }
+      return json({ items: analysis ? [analysis] : [], totalElements: analysis ? 1 : 0, totalPages: analysis ? 1 : 0 });
+    }
+    if (path.endsWith('/analyses/a1')) return json(analysis);
+    if (path.endsWith('/questions')) return json({ items: [question], totalElements: 1, totalPages: 1 });
+    return json(question);
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Учебный вопрос/ }).click();
+  await page.getByRole('button', { name: 'Создать разбор' }).click();
+  await page.getByLabel('Название разбора').fill('Первый разбор');
+  const text = 'Посылка 🧪\nВывод <script>это текст</script>.';
+  await page.getByLabel('Подготовленный текст').fill(text);
+  await page.getByLabel('Происхождение и разрешённое использование').fill('Собственный синтетический пример.');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Сохранить разбор' }).click();
+  await expect(page.getByRole('article', { name: 'Сохранённый разбор' })).toContainText('Первый разбор');
+  await page.reload();
+  await page.getByRole('button', { name: /Учебный вопрос/ }).click();
+  await page.getByRole('button', { name: /Первый разбор/ }).click();
+  await expect(page.locator('.source-text')).toHaveText(text);
+  await expect(page.locator('.source-text script')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.screenshot({ path: `test-results/analysis-${test.info().project.name}.png`, fullPage: true });
+});
+
 test('public landing, session login, create, edit and logout', async ({ page }) => {
   let loggedIn = false;
   let question: Record<string, unknown> | null = null;

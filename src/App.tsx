@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, errorMessage, type Editor, type Question, type QuestionInput, type QuestionPage } from './api';
+import AnalysisPanel from './AnalysisPanel';
 
 const kinds = {
   empirical: 'Эмпирический', causal: 'Причинный', normative: 'Нормативный',
@@ -62,13 +63,16 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<Question | null>(null);
-  const dirty = isDirty(draft);
+  const [analysisDirty, setAnalysisDirty] = useState(false);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const dirty = isDirty(draft) || analysisDirty;
+  const blocked = busy || analysisBusy;
 
-  function handleSession(cause: unknown) {
+  const handleSession = useCallback((cause: unknown) => {
     if (cause instanceof ApiError && cause.status === 401) {
       setEditor(null); setShowLogin(true); setSessionError(errorMessage(cause)); setResult(null);
     }
-  }
+  }, []);
   useEffect(() => {
     let active = true;
     api.me().then(user => { if (active) setEditor(user); }).catch(cause => {
@@ -97,7 +101,7 @@ export default function App() {
     setDraft(next); setFormError(''); setConflict(false); setLatest(null); setMessage('');
   }
   async function open(question: Question) {
-    if (busy) return;
+    if (blocked) return;
     if (dirty && !window.confirm('Отменить несохранённые изменения и открыть другой вопрос?')) return;
     setBusy(true); setListError('');
     try {
@@ -109,7 +113,8 @@ export default function App() {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!draft || !editor || busy || conflict) return;
+    if (!draft || !editor || blocked || conflict) return;
+    if (analysisDirty && !window.confirm('Сохранить вопрос и отменить несохранённый разбор?')) return;
     if (!draft.title.trim()) { setFormError('Введите название вопроса.'); return; }
     setBusy(true); setFormError(''); setMessage('');
     try {
@@ -145,7 +150,7 @@ export default function App() {
     <header className="site-header">
       <a className="brand" href="#main" aria-label="teza — к содержимому">teza<span className="brand-dot">✳</span></a>
       <span className="header-note">МЕСТО ДЛЯ ВОПРОСОВ</span>
-      {editor ? <div className="session"><span>{editor.username}</span><button className="text-button" onClick={logout} disabled={busy}>Выйти ↗</button></div> :
+      {editor ? <div className="session"><span>{editor.username}</span><button className="text-button" onClick={logout} disabled={blocked}>Выйти ↗</button></div> :
         <button className="outline" onClick={() => setShowLogin(true)} disabled={checking}>Вход редактора ↗</button>}
     </header>
     <main id="main" className="container">
@@ -170,38 +175,40 @@ export default function App() {
         {!editor && draft && <Login onLogin={user => { setEditor(user); setSessionError(''); setShowLogin(false); }} />}
         {(editor || draft) && <>
           <div className="workspace-heading"><div><span className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</span><h1>Вопросы<span className="count">{result?.totalElements ?? '—'}</span></h1><p className="muted">Сформулируйте то, что хотите исследовать.</p></div>
-            {editor && <button className="primary" onClick={() => replaceDraft(emptyDraft())} disabled={busy}>＋ Новый вопрос</button>}
+            {editor && <button className="primary" onClick={() => replaceDraft(emptyDraft())} disabled={blocked}>＋ Новый вопрос</button>}
           </div>
           <div className={draft ? 'workspace with-editor' : 'workspace'}>
             <section aria-label="Список вопросов" aria-busy={loading}>
-              <div className="section-bar"><span>ВАШИ ВОПРОСЫ</span><button className="text-button" disabled={!editor || loading || busy} onClick={() => setReload(n => n + 1)}>Обновить ↻</button></div>
+              <div className="section-bar"><span>ВАШИ ВОПРОСЫ</span><button className="text-button" disabled={!editor || loading || blocked} onClick={() => setReload(n => n + 1)}>Обновить ↻</button></div>
               {listError && <p className="notice error" role="alert">{listError}</p>}
               {loading ? <p className="loading" role="status">Загружаем вопросы…</p> : result?.items?.length ? <ul className="question-list">{result.items.map((question, index) => <li key={question.id}>
                 <button className={`question-row ${draft?.original?.id === question.id ? 'selected' : ''}`} onClick={() => open(question)} disabled={!editor || busy}>
                   <span className="row-number">{String(page * 20 + index + 1).padStart(2, '0')}</span>
                   <span className="row-body"><span className="tag">{question.type ? kinds[question.type] : 'Вопрос'}</span><strong>{question.title}</strong>{question.description && <span className="row-description">{question.description}</span>}<span className="row-date">Обновлён {formatDate(question.updatedAt)}</span></span>
                   <span className="row-arrow" aria-hidden="true">↗</span>
-                </button></li>)}</ul> : editor && !listError && <div className="empty-state"><span className="empty-mark" aria-hidden="true">?</span><h2>Первый вопрос — за вами</h2><p className="muted">Здесь появятся вопросы, которые вы сохраните.</p><button className="outline" onClick={() => replaceDraft(emptyDraft())} disabled={busy}>Создать вопрос</button></div>}
-              {editor && (result?.totalPages ?? 0) > 1 && <nav className="pagination" aria-label="Страницы вопросов"><button className="outline" disabled={page === 0 || loading || busy} onClick={() => setPage(p => p - 1)}>← Назад</button><span>Страница {page + 1} из {result?.totalPages}</span><button className="outline" disabled={page + 1 >= (result?.totalPages ?? 0) || loading || busy} onClick={() => setPage(p => p + 1)}>Далее →</button></nav>}
+                </button></li>)}</ul> : editor && !listError && <div className="empty-state"><span className="empty-mark" aria-hidden="true">?</span><h2>Первый вопрос — за вами</h2><p className="muted">Здесь появятся вопросы, которые вы сохраните.</p><button className="outline" onClick={() => replaceDraft(emptyDraft())} disabled={blocked}>Создать вопрос</button></div>}
+              {editor && (result?.totalPages ?? 0) > 1 && <nav className="pagination" aria-label="Страницы вопросов"><button className="outline" disabled={page === 0 || loading || blocked} onClick={() => setPage(p => p - 1)}>← Назад</button><span>Страница {page + 1} из {result?.totalPages}</span><button className="outline" disabled={page + 1 >= (result?.totalPages ?? 0) || loading || blocked} onClick={() => setPage(p => p + 1)}>Далее →</button></nav>}
             </section>
             {draft && <section className="editor-card" aria-labelledby="form-title">
-              <div className="editor-top"><span className="eyebrow">{draft.original ? 'РЕДАКТИРОВАНИЕ' : 'НОВОЕ НАПРАВЛЕНИЕ'}</span><button className="text-button" aria-label="Закрыть форму" disabled={busy} onClick={() => replaceDraft(null)}>✕</button></div>
+              <div className="editor-top"><span className="eyebrow">{draft.original ? 'РЕДАКТИРОВАНИЕ' : 'НОВОЕ НАПРАВЛЕНИЕ'}</span><button className="text-button" aria-label="Закрыть форму" disabled={blocked} onClick={() => replaceDraft(null)}>✕</button></div>
               <h2 id="form-title">{draft.original ? 'Уточните вопрос' : 'О чём ваш вопрос?'}</h2>
               <form onSubmit={save}>
                 <label htmlFor="title">Название <span className="required-note">обязательно</span></label>
-                <textarea id="title" className="title-input" rows={3} required maxLength={300} value={draft.title} disabled={busy} onChange={e => setDraft({ ...draft, title: e.target.value })} aria-invalid={!!formError && !draft.title.trim()} aria-describedby={`title-hint${formError ? ' form-error' : ''}`} placeholder="Например: что делает обсуждение продуктивным?" />
+                <textarea id="title" className="title-input" rows={3} required maxLength={300} value={draft.title} disabled={blocked} onChange={e => setDraft({ ...draft, title: e.target.value })} aria-invalid={!!formError && !draft.title.trim()} aria-describedby={`title-hint${formError ? ' form-error' : ''}`} placeholder="Например: что делает обсуждение продуктивным?" />
                 <span id="title-hint" className="field-hint">Сформулируйте один ясный вопрос · {draft.title.length}/300</span>
                 <label htmlFor="type">Тип вопроса</label>
-                <select id="type" value={draft.type} disabled={busy} onChange={e => setDraft({ ...draft, type: e.target.value as Draft['type'] })} aria-describedby="type-hint">{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                <select id="type" value={draft.type} disabled={blocked} onChange={e => setDraft({ ...draft, type: e.target.value as Draft['type'] })} aria-describedby="type-hint">{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
                 <span id="type-hint" className="field-hint">{kindHints[draft.type]}</span>
                 <label htmlFor="description">Описание <span className="optional-note">необязательно</span></label>
-                <textarea id="description" rows={6} maxLength={10000} value={draft.description} disabled={busy} onChange={e => setDraft({ ...draft, description: e.target.value })} aria-describedby="description-hint" placeholder="Добавьте контекст, уточнения или границы вопроса…" />
+                <textarea id="description" rows={6} maxLength={10000} value={draft.description} disabled={blocked} onChange={e => setDraft({ ...draft, description: e.target.value })} aria-describedby="description-hint" placeholder="Добавьте контекст, уточнения или границы вопроса…" />
                 <span id="description-hint" className="field-hint">{draft.description.length.toLocaleString('ru')}/10 000 символов</span>
                 {formError && <p id="form-error" className="notice error" role="alert">{formError}</p>}
-                {conflict && <div className="conflict"><button className="outline" type="button" onClick={loadLatest} disabled={busy || !editor}>Загрузить актуальную версию</button>{latest && <><h3>Сейчас на сервере</h3><p><strong>{latest.title}</strong></p><p className="preserve-lines">{latest.description || 'Без описания'}</p><p className="small muted">Тип: {latest.type && kinds[latest.type]}</p><button className="outline" type="button" onClick={() => replaceDraft({ original: latest, title: latest.title ?? '', description: latest.description ?? '', type: latest.type ?? 'empirical' })}>Начать с актуальной версии</button></>}</div>}
-                <div className="form-actions"><button className="primary" disabled={busy || !editor || conflict}>{busy ? 'Сохраняем…' : 'Сохранить вопрос'}</button><button className="text-button" type="button" onClick={() => replaceDraft(null)} disabled={busy}>Отмена</button></div>
+                {conflict && <div className="conflict"><button className="outline" type="button" onClick={loadLatest} disabled={blocked || !editor}>Загрузить актуальную версию</button>{latest && <><h3>Сейчас на сервере</h3><p><strong>{latest.title}</strong></p><p className="preserve-lines">{latest.description || 'Без описания'}</p><p className="small muted">Тип: {latest.type && kinds[latest.type]}</p><button className="outline" type="button" onClick={() => replaceDraft({ original: latest, title: latest.title ?? '', description: latest.description ?? '', type: latest.type ?? 'empirical' })}>Начать с актуальной версии</button></>}</div>}
+                <div className="form-actions"><button className="primary" disabled={blocked || !editor || conflict}>{busy ? 'Сохраняем…' : 'Сохранить вопрос'}</button><button className="text-button" type="button" onClick={() => replaceDraft(null)} disabled={blocked}>Отмена</button></div>
                 {!editor && <p className="small muted">Войдите выше, чтобы сохранить текст.</p>}
               </form>
+              {draft.original?.id && <AnalysisPanel key={draft.original.id} questionId={draft.original.id} authenticated={!!editor}
+                onSession={handleSession} onDirtyChange={setAnalysisDirty} onBusyChange={setAnalysisBusy} />}
             </section>}
           </div>
         </>}
