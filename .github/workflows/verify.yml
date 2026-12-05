@@ -45,3 +45,16 @@ jobs:
           path: bundle/
           if-no-files-found: error
           retention-days: 7
+      - name: Package verified web image
+        run: |
+          docker build -t teza-web:${GITHUB_SHA} .
+          mkdir image-bundle
+          docker save teza-web:${GITHUB_SHA} | gzip > image-bundle/image.tar.gz
+          printf '%s\n' "$GITHUB_SHA" > image-bundle/COMMIT
+          cd image-bundle && sha256sum image.tar.gz > image.tar.gz.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: teza-web-image-${{ github.sha }}
+          path: image-bundle/
+          if-no-files-found: error
+          retention-days: 7
