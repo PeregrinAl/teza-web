@@ -10,7 +10,8 @@ import urllib.request
 base = sys.argv[1].rstrip('/')
 if not (base.startswith('https://') or base == 'http://127.0.0.1:8090'):
     raise SystemExit('Use HTTPS or the private loopback web listener')
-config = dict(line.split('=', 1) for line in Path('/etc/teza/backend.env').read_text().splitlines() if '=' in line and not line.startswith('#'))
+config_path = Path(sys.argv[2]) if len(sys.argv) > 2 else Path('/etc/teza/backend.env')
+config = dict(line.split('=', 1) for line in config_path.read_text().splitlines() if '=' in line and not line.startswith('#'))
 jar = http.cookiejar.CookieJar()
 client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
 

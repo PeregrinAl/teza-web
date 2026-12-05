@@ -11,7 +11,7 @@ API: [teza-backend](https://github.com/PeregrinAl/teza-backend).
 ## Разработка
 
 Нужен Node.js 24 LTS. Backend запускается отдельно, в том числе на удалённом
-сервере через SSH. В production Node.js и Docker не требуются.
+сервере через SSH. На production-сервере Node.js не требуется.
 
 macOS/Linux:
 
@@ -51,6 +51,10 @@ python3 -m unittest discover -s deploy/native -p 'test_*.py'
 Сборка — `dist/`. Контракт и его обновление описаны в [api/README.md](api/README.md).
 CI проверяет типы, генерацию, тесты и production build, затем публикует
 артефакт `teza-web-<commit>` с SHA-256 и идентификатором коммита.
+Также CI упаковывает проверенную статику с nginx в образ и сохраняет
+`teza-web-image-<commit>`: ZIP содержит `COMMIT`, `image.tar.gz` и SHA-256.
+Совместный запуск web/backend/PostgreSQL на VPS описан в
+[Docker Compose](https://github.com/PeregrinAl/teza/tree/codex/sdd-onboarding/deploy/vps).
 Браузерные fixtures проверяют UI; отдельная проверка реального стенда
 подтверждает интеграцию с backend.
 
