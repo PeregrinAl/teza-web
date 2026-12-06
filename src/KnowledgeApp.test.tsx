@@ -27,3 +27,15 @@ test('save failure retains typed argument, notification clears on navigation', a
   await user.click(screen.getByRole('button', { name: 'Мои карты' }));
   await waitFor(() => expect(screen.queryByText('Довод сохранён.')).not.toBeInTheDocument());
 });
+test('session lookup shows loading before deciding that a personal map is unavailable', async () => {
+  window.location.hash = '/maps/m1';
+  const { api } = await import('./api');
+  let rejectSession: (error: unknown) => void = () => {};
+  const lookup = vi.spyOn(api, 'me').mockImplementation(() => new Promise((_, reject) => { rejectSession = reject; }));
+  render(<KnowledgeApp store={demoStore} demo={false} />);
+  expect(await screen.findByText('Проверяем сессию…')).toBeInTheDocument();
+  expect(screen.queryByText('Карта недоступна без входа')).not.toBeInTheDocument();
+  rejectSession(new ApiError(401));
+  expect(await screen.findByText('Карта недоступна без входа')).toBeInTheDocument();
+  lookup.mockRestore();
+});

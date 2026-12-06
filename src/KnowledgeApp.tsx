@@ -13,6 +13,7 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
   const [route, setRoute] = useState(routeValue);
   const [editor, setEditor] = useState<Editor | null>(demo ? { username: 'demo' } : null);
   const [login, setLogin] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(!demo);
   const [query, setQuery] = useState(''); const [searchInput, setSearchInput] = useState(''); const [page, setPage] = useState(0);
   const [items, setItems] = useState<Catalogue[]>([]); const [mine, setMine] = useState<MapSummary[]>([]);
   const [map, setMap] = useState<MapView | null>(null); const [selected, setSelected] = useState<Argument | null>(null);
@@ -33,7 +34,7 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
   }
   useEffect(() => { const listener = () => { setRoute(routeValue()); clearForms(); setPage(0); setNotice(''); }; window.addEventListener('hashchange', listener); return () => window.removeEventListener('hashchange', listener); }, []);
   useEffect(() => { const timer = window.setTimeout(() => { setQuery(searchInput); setPage(0); }, 350); return () => clearTimeout(timer); }, [searchInput]);
-  useEffect(() => { if (!demo) api.me().then(setEditor).catch(() => {}); }, [demo]);
+  useEffect(() => { let active = true; if (!demo) api.me().then(u => { if (active) setEditor(u); }).catch(() => {}).finally(() => { if (active) setCheckingSession(false); }); return () => { active = false; }; }, [demo]);
   useEffect(() => { if (!hasDraft) return; const warn = (e: BeforeUnloadEvent) => e.preventDefault(); window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }, [hasDraft]);
   useEffect(() => {
     let active = true; setLoading(true); setError(''); setMap(null); setSelected(null); setZoom(1);
@@ -60,7 +61,7 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
     <a className="skip-link" href="#content" onClick={e => { e.preventDefault(); document.getElementById('content')?.focus(); }}>К содержимому</a>
     {demo && <div className="demo-bar"><strong>Деморежим</strong><span>Синтетические данные · изменения до перезагрузки · AI не подключён</span><a href="#/catalog">Настоящий сервис ↗</a></div>}
     <header className="site-header knowledge-header"><a className="brand" href={`#/${demo ? 'demo/' : ''}catalog`} onClick={e => { e.preventDefault(); go('catalog'); }}>teza<span className="brand-dot">✳</span></a><nav aria-label="Основная навигация"><button className={route === 'catalog' ? 'nav-active' : ''} onClick={() => go('catalog')}>Исследовать</button><button className={listMine || personal ? 'nav-active' : ''} onClick={() => go('mine')}>Мои карты</button></nav>
-      {editor ? <button className="text-button account" disabled={busy} onClick={async () => { if (hasDraft && !window.confirm('Выйти и отменить ввод?')) return; try { if (!demo) await api.logout(); setEditor(null); clearForms(); window.location.hash = `/${demo ? 'demo/' : ''}catalog`; } catch (e) { setError(failure(e)); } }}>Выйти ↗</button> : <button className="outline account" onClick={() => setLogin(true)}>Войти ↗</button>}
+      {editor ? <button className="text-button account" disabled={busy} onClick={async () => { if (hasDraft && !window.confirm('Выйти и отменить ввод?')) return; try { if (!demo) await api.logout(); setEditor(null); clearForms(); window.location.hash = `/${demo ? 'demo/' : ''}catalog`; } catch (e) { setError(failure(e)); } }}>Выйти ↗</button> : <button className="outline account" disabled={checkingSession} onClick={() => setLogin(true)}>Войти ↗</button>}
     </header>
     <main id="content" tabIndex={-1} className="container knowledge-main">
       {login && <div className="modal-shade"><div className="dialog" role="dialog" aria-modal="true" aria-label="Вход"><button className="text-button close-dialog" onClick={() => setLogin(false)}>Закрыть ✕</button>{demo ? <button className="primary" onClick={() => { setEditor({ username: 'demo' }); setLogin(false); }}>Войти в деморежим</button> : <Login onLogin={u => { if (!editor || editor.username !== u.username) setEditor(u); setLogin(false); }} />}</div></div>}
@@ -73,11 +74,12 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
         {!loading && !error && (items.length ? <div className="catalog-grid">{items.map((q, i) => <button className="catalog-card" key={q.id} onClick={() => go(`questions/${q.id}`)}><span className="card-number">{String(page * 20 + i + 1).padStart(2, '0')} / ВОПРОС</span><h2>{q.title}</h2><div><span>{q.argumentCount} доводов</span><span>Исследовать ↗</span></div></button>)}</div> : <Empty title={query ? 'Ничего не нашлось' : 'Здесь появятся публичные карты'} text={query ? 'Попробуйте другую формулировку.' : 'Создайте свою карту и откройте её для всех.'} />)}
       </>}
       {listMine && <><div className="workspace-heading"><div><span className="eyebrow">ВАШЕ ПРОСТРАНСТВО</span><h1>Мои карты</h1><p className="muted">Сохраняйте мысли. Делитесь ими, когда захотите.</p></div>{editor && <button className="primary" onClick={() => { setQuestion(''); setCreate(true); }}>＋ Новая карта</button>}</div>
-        {!editor ? <Empty title="Ваши карты доступны после входа" text="Публичную базу можно читать без учётной записи."><button className="primary" onClick={() => setLogin(true)}>Войти</button></Empty> : !loading && !error && (mine.length ? <ul className="question-list">{mine.map(m => <li key={m.id}><button className="question-row" onClick={() => go(`maps/${m.id}`)}><span className="row-body"><span className={`tag visibility-tag ${m.visibility}`}>{m.visibility === 'private' ? 'Только вы' : 'Для всех'}</span><strong>{m.questionTitle}</strong><span className="muted small">{m.argumentCount} доводов · {m.title}</span></span><span className="row-arrow">↗</span></button></li>)}</ul> : <Empty title="Первая карта — за вами" text="Достаточно одного вопроса. Доводы можно добавить позже." />)}
+        {!editor ? checkingSession ? <p className="loading" role="status">Проверяем сессию…</p> : <Empty title="Ваши карты доступны после входа" text="Публичную базу можно читать без учётной записи."><button className="primary" onClick={() => setLogin(true)}>Войти</button></Empty> : !loading && !error && (mine.length ? <ul className="question-list">{mine.map(m => <li key={m.id}><button className="question-row" onClick={() => go(`maps/${m.id}`)}><span className="row-body"><span className={`tag visibility-tag ${m.visibility}`}>{m.visibility === 'private' ? 'Только вы' : 'Для всех'}</span><strong>{m.questionTitle}</strong><span className="muted small">{m.argumentCount} доводов · {m.title}</span></span><span className="row-arrow">↗</span></button></li>)}</ul> : <Empty title="Первая карта — за вами" text="Достаточно одного вопроса. Доводы можно добавить позже." />)}
         {!demo && editor && <button className="text-button legacy-link" onClick={() => go('workspace')}>Вопросы и подготовленные тексты →</button>}
       </>}
       {loading && <p role="status" className="loading">Загружаем…</p>}
-      {personal && !editor && <Empty title="Карта недоступна без входа" text="Войдите в свою учётную запись."><button className="primary" onClick={() => setLogin(true)}>Войти</button></Empty>}
+      {personal && !editor && checkingSession && <p className="loading" role="status">Проверяем сессию…</p>}
+      {personal && !editor && !checkingSession && <Empty title="Карта недоступна без входа" text="Войдите в свою учётную запись."><button className="primary" onClick={() => setLogin(true)}>Войти</button></Empty>}
       {map && !loading && <>
         <button className="text-button" onClick={() => go(personal ? 'mine' : 'catalog')}>← {personal ? 'Мои карты' : 'Все вопросы'}</button>
         <div className="map-heading"><div><span className="eyebrow">{personal ? 'ЛИЧНАЯ КАРТА' : 'ОБЩАЯ КАРТА · ПУБЛИЧНЫЕ ВКЛАДЫ'}</span><h1>{map.questionTitle}</h1><p className="muted">{personal ? 'Добавляйте свои доводы и связывайте их между собой.' : 'Откройте довод, чтобы увидеть его основания и связи.'}</p></div>

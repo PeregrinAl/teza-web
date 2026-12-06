@@ -14,3 +14,8 @@
 - Статика собирается в CI. Manjaro: nginx loopback + ngrok/systemd;
   публичный listener отдаёт только UI/API, Swagger доступен отдельно по SSH.
 - Документация по-русски; операционные заметки хранить здесь, не в README.
+- KNOW-02: основной UI — KnowledgeApp; отдельные realStore/demoStore используют
+  backend-generated DTO. #/workspace сохраняет доступ к вопросам и исходникам
+  CASE-01. Демо синтетическое, не сохраняется между перезагрузками; похожесть
+  и AI не включать в realStore без проверенного контракта/провайдера.
+  Backend API-контракт экспортирован CI f32bf5a, код API тот же в 2d9e0b3.
