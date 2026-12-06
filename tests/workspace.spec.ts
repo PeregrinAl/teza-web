@@ -21,7 +21,7 @@ test('private analysis survives reopening and renders prepared text safely', asy
     if (path.endsWith('/questions')) return json({ items: [question], totalElements: 1, totalPages: 1 });
     return json(question);
   });
-  await page.goto('/');
+  await page.goto('/#/workspace');
   await page.getByRole('button', { name: /Учебный вопрос/ }).click();
   await page.getByRole('button', { name: 'Создать разбор' }).click();
   await page.getByLabel('Название разбора').fill('Первый разбор');
@@ -66,7 +66,7 @@ test('public landing, session login, create, edit and logout', async ({ page }) 
     if (path.endsWith('/questions')) return json({ items: question ? [question] : [], totalElements: question ? 1 : 0, totalPages: question ? 1 : 0, page: 0 });
     return json(question);
   });
-  await page.goto('/');
+  await page.goto('/#/workspace');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('вопроса');
   await page.getByRole('button', { name: 'Вход редактора ↗' }).click();
   await page.getByLabel('Пароль').fill('synthetic-test-only');
@@ -91,7 +91,7 @@ test('public landing, session login, create, edit and logout', async ({ page }) 
 
 test('landing supports keyboard navigation and narrow screens', async ({ page }) => {
   await page.route('**/api/v1/auth/me', route => route.fulfill({ status: 401, json: {} }));
-  await page.goto('/');
+  await page.goto('/#/workspace');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'К содержимому', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');

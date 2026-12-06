@@ -43,7 +43,7 @@ it('preserves the original version and draft on a conflict, showing the server t
   await user.click(await screen.findByRole('button', { name: /Первый вопрос/ }));
   await user.clear(screen.getByLabelText(/Название/)); await user.type(screen.getByLabelText(/Название/), 'Моя правка');
   await user.click(screen.getByRole('button', { name: 'Сохранить вопрос' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('уже изменён');
+  expect(await screen.findByRole('alert')).toHaveTextContent('уже изменены');
   expect(screen.getByLabelText(/Название/)).toHaveValue('Моя правка');
   expect(mocks.update).toHaveBeenCalledWith('q1', expect.objectContaining({ version: 3, title: 'Моя правка' }));
   mocks.get.mockResolvedValue({ ...question, title: 'Чужая правка', version: 4 });
@@ -60,7 +60,7 @@ it('keeps a draft through session expiry and login', async () => {
   await user.click(await screen.findByRole('button', { name: '＋ Новый вопрос' }));
   await user.type(screen.getByLabelText(/Название/), 'Не потерять');
   await user.click(screen.getByRole('button', { name: 'Сохранить вопрос' }));
-  await screen.findByRole('heading', { name: 'Вход редактора' });
+  await screen.findByRole('heading', { name: 'Вход в teza' });
   expect(screen.getByLabelText(/Название/)).toHaveValue('Не потерять');
   await user.type(screen.getByLabelText('Пароль'), 'test-password');
   await user.click(screen.getByRole('button', { name: 'Войти в teza →' }));
@@ -131,7 +131,7 @@ it('retains an analysis through expired session and warns before discarding it',
   await user.type(screen.getByLabelText('Происхождение и разрешённое использование'), 'Учебный пример');
   await user.click(screen.getByRole('checkbox'));
   await user.click(screen.getByRole('button', { name: 'Сохранить разбор' }));
-  await screen.findByRole('heading', { name: 'Вход редактора' });
+  await screen.findByRole('heading', { name: 'Вход в teza' });
   expect(screen.getByLabelText('Подготовленный текст')).toHaveValue('Подготовленная посылка и вывод.');
   await user.type(screen.getByLabelText('Пароль'), 'synthetic-only');
   await user.click(screen.getByRole('button', { name: 'Войти в teza →' }));

@@ -36,6 +36,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/maps/{id}/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addRelation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/maps/{id}/arguments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addArgument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions/{id}": {
         parameters: {
             query?: never;
@@ -52,6 +100,38 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/knowledge/maps/{id}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["visibility"];
+        trace?: never;
+    };
+    "/api/v1/knowledge/maps/{id}/arguments/{argumentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteArgument"];
+        options?: never;
+        head?: never;
+        patch: operations["editArgument"];
+        trace?: never;
+    };
     "/api/v1/questions/{questionId}/analyses/{id}": {
         parameters: {
             query?: never;
@@ -60,6 +140,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/public/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/public/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["graph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/maps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["map"];
         put?: never;
         post?: never;
         delete?: never;
@@ -95,6 +223,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/maps/{id}/relations/{relationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteRelation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -190,6 +334,60 @@ export interface components {
             expiresAt?: string;
             expired?: boolean;
         };
+        CreateMap: {
+            questionTitle: string;
+            /** Format: uuid */
+            questionId?: string;
+        };
+        ArgumentView: {
+            /** Format: uuid */
+            id: string;
+            conclusion: string;
+            premises: string;
+            conditions: string;
+            /** @enum {string} */
+            origin: "manual" | "social" | "ai";
+        };
+        MapView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            questionId: string;
+            questionTitle: string;
+            title: string;
+            /** @enum {string} */
+            visibility: "private" | "public";
+            /** Format: int64 */
+            version: number;
+            arguments: components["schemas"]["ArgumentView"][];
+            relations: components["schemas"]["RelationView"][];
+        };
+        RelationView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fromId: string;
+            /** Format: uuid */
+            toId: string;
+            /** @enum {string} */
+            type: "supports" | "rebuts" | "undercuts";
+        };
+        RelationChange: {
+            /** Format: int64 */
+            version: number;
+            /** Format: uuid */
+            fromId: string;
+            /** Format: uuid */
+            toId: string;
+            type: string;
+        };
+        ArgumentChange: {
+            /** Format: int64 */
+            version: number;
+            conclusion: string;
+            premises: string;
+            conditions: string;
+        };
         UpdateQuestionRequest: {
             /** Format: int64 */
             version: number;
@@ -197,6 +395,11 @@ export interface components {
             description?: string;
             /** @enum {string} */
             type?: "empirical" | "causal" | "normative" | "predictive" | "practical";
+        };
+        VisibilityChange: {
+            /** Format: int64 */
+            version: number;
+            visibility: string;
         };
         QuestionPageResponse: {
             items?: components["schemas"]["QuestionResponse"][];
@@ -231,6 +434,34 @@ export interface components {
             sourceType?: "synthetic" | "prepared";
             /** Format: date-time */
             createdAt?: string;
+        };
+        CatalogItem: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: int64 */
+            argumentCount: number;
+        };
+        PublicGraph: {
+            /** Format: uuid */
+            questionId: string;
+            questionTitle: string;
+            arguments: components["schemas"]["ArgumentView"][];
+            relations: components["schemas"]["RelationView"][];
+        };
+        MapSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            questionId: string;
+            questionTitle: string;
+            title: string;
+            /** @enum {string} */
+            visibility: "private" | "public";
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            argumentCount: number;
         };
         EditorResponse: {
             username?: string;
@@ -347,6 +578,104 @@ export interface operations {
             };
         };
     };
+    mine: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapSummary"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMap"];
+            };
+        };
+        responses: {
+            /** @description Private map created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
+    addRelation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
+    addArgument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArgumentChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -395,6 +724,84 @@ export interface operations {
             };
         };
     };
+    visibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisibilityChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
+    deleteArgument: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                argumentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
+    editArgument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                argumentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArgumentChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -414,6 +821,73 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AnalysisResponse"];
+                };
+            };
+        };
+    };
+    catalog: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogItem"][];
+                };
+            };
+        };
+    };
+    graph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicGraph"];
+                };
+            };
+        };
+    };
+    map: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
                 };
             };
         };
@@ -454,6 +928,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CsrfResponse"];
+                };
+            };
+        };
+    };
+    deleteRelation: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                relationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MapView"];
                 };
             };
         };

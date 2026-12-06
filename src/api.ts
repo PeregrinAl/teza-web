@@ -22,13 +22,13 @@ export function errorMessage(error: unknown): string {
     case 401: return 'Сессия завершилась. Войдите снова — введённый текст сохранён на этой странице.';
     case 403: return 'Не удалось подтвердить действие. Обновите сессию и повторите.';
     case 404: return 'Материал не найден или недоступен. Обновите список.';
-    case 409: return 'Вопрос уже изменён в другом окне. Ваш текст сохранён. Откройте актуальную версию для сравнения.';
+    case 409: return 'Данные уже изменены в другом окне. Ваш текст сохранён. Откройте актуальную версию для сравнения.';
     case 429: return 'Слишком много попыток. Подождите минуту и повторите.';
     default: return 'Сервер временно недоступен. Попробуйте ещё раз.';
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     ...init, credentials: 'same-origin', cache: 'no-store',
     headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': '1', ...init.headers },
@@ -39,7 +39,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // Fetch on every mutation: tokens rotate on login/logout and may expire.
 // Never retry writes automatically (including potentially successful creates).
-async function write<T>(path: string, method: string, body?: BodyInit, contentType?: string): Promise<T> {
+export async function write<T>(path: string, method: string, body?: BodyInit, contentType?: string): Promise<T> {
   const csrf = await request<Csrf>('/auth/csrf');
   if (!csrf.headerName || !csrf.token) throw new Error('Missing CSRF token');
   return request<T>(path, { method, body, headers: {

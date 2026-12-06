@@ -160,6 +160,147 @@
         } ]
       }
     },
+    "/api/v1/knowledge/maps" : {
+      "get" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "mine",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MapSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMap"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Private map created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/knowledge/maps/{id}/relations" : {
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "addRelation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RelationChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/knowledge/maps/{id}/arguments" : {
+      "post" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "addArgument",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ArgumentChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      }
+    },
     "/api/v1/questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
@@ -225,6 +366,139 @@
         } ]
       }
     },
+    "/api/v1/knowledge/maps/{id}/visibility" : {
+      "patch" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "visibility",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisibilityChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/knowledge/maps/{id}/arguments/{argumentId}" : {
+      "delete" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "deleteArgument",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "argumentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      },
+      "patch" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "editArgument",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "argumentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ArgumentChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      }
+    },
     "/api/v1/questions/{questionId}/analyses/{id}" : {
       "get" : {
         "tags" : [ "analysis-controller" ],
@@ -253,6 +527,104 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/knowledge/public/questions" : {
+      "get" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "catalog",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "",
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CatalogItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/knowledge/public/questions/{id}" : {
+      "get" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "graph",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicGraph"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/knowledge/maps/{id}" : {
+      "get" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "map",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
                 }
               }
             }
@@ -294,6 +666,53 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/knowledge/maps/{id}/relations/{relationId}" : {
+      "delete" : {
+        "tags" : [ "knowledge-controller" ],
+        "operationId" : "deleteRelation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "relationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MapView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
       }
     },
     "/api/v1/auth/login" : {
@@ -504,6 +923,159 @@
           }
         }
       },
+      "CreateMap" : {
+        "type" : "object",
+        "properties" : {
+          "questionTitle" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "questionTitle" ]
+      },
+      "ArgumentView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "conclusion" : {
+            "type" : "string"
+          },
+          "premises" : {
+            "type" : "string"
+          },
+          "conditions" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "manual", "social", "ai" ]
+          }
+        },
+        "required" : [ "conclusion", "conditions", "id", "origin", "premises" ]
+      },
+      "MapView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionTitle" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "private", "public" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "arguments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArgumentView"
+            }
+          },
+          "relations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RelationView"
+            }
+          }
+        },
+        "required" : [ "arguments", "id", "questionId", "questionTitle", "relations", "title", "version", "visibility" ]
+      },
+      "RelationView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fromId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "supports", "rebuts", "undercuts" ]
+          }
+        },
+        "required" : [ "fromId", "id", "toId", "type" ]
+      },
+      "RelationChange" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "fromId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "pattern" : "supports|rebuts|undercuts"
+          }
+        },
+        "required" : [ "fromId", "toId", "type", "version" ]
+      },
+      "ArgumentChange" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "conclusion" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "premises" : {
+            "type" : "string",
+            "maxLength" : 8000,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "conditions" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          }
+        },
+        "required" : [ "conclusion", "conditions", "premises", "version" ]
+      },
       "UpdateQuestionRequest" : {
         "type" : "object",
         "properties" : {
@@ -529,6 +1101,21 @@
           }
         },
         "required" : [ "version" ]
+      },
+      "VisibilityChange" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "visibility" : {
+            "type" : "string",
+            "pattern" : "private|public"
+          }
+        },
+        "required" : [ "version", "visibility" ]
       },
       "QuestionPageResponse" : {
         "type" : "object",
@@ -610,6 +1197,80 @@
             "format" : "date-time"
           }
         }
+      },
+      "CatalogItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "argumentCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "argumentCount", "id", "title" ]
+      },
+      "PublicGraph" : {
+        "type" : "object",
+        "properties" : {
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionTitle" : {
+            "type" : "string"
+          },
+          "arguments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArgumentView"
+            }
+          },
+          "relations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RelationView"
+            }
+          }
+        },
+        "required" : [ "arguments", "questionId", "questionTitle", "relations" ]
+      },
+      "MapSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionTitle" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "private", "public" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "argumentCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "argumentCount", "id", "questionId", "questionTitle", "title", "version", "visibility" ]
       },
       "EditorResponse" : {
         "type" : "object",

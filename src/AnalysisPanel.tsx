@@ -99,11 +99,11 @@ export default function AnalysisPanel({ questionId, authenticated, onSession, on
     {selected && authenticated && <article className="analysis-detail" aria-label="Сохранённый разбор">
       <span className="tag">Закрытый черновик</span><h3>{selected.title}</h3>
       <p className="small muted">{selected.source?.type && sourceNames[selected.source.type]} · {date(selected.createdAt)}</p>
-      {selected.source?.expired ? <p className="notice">Срок хранения рабочего текста истёк. Метаданные разбора сохранены.</p> : <>
+      {!selected.source ? <p className="notice">Это ручная карта без рабочего текста. Доводы доступны в разделе «Мои карты».</p> : selected.source.expired ? <p className="notice">Срок хранения рабочего текста истёк. Метаданные разбора сохранены.</p> : <>
         <h4>Подготовленный текст</h4><p className="preserve-lines source-text">{selected.source?.text}</p>
         <p className="small muted">Доступен до {date(selected.source?.expiresAt)}.</p>
       </>}
-      <h4>Происхождение и разрешённое использование</h4><p className="preserve-lines">{selected.source?.preparationNote}</p>
+      {selected.source && <><h4>Происхождение и разрешённое использование</h4><p className="preserve-lines">{selected.source.preparationNote}</p></>}
     </article>}
   </section>;
 }

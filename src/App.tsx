@@ -20,7 +20,7 @@ function formatDate(date?: string) {
   return date ? new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(date)) : '';
 }
 
-function Login({ onLogin }: { onLogin: (editor: Editor) => void }) {
+export function Login({ onLogin }: { onLogin: (editor: Editor) => void }) {
   const [username, setUsername] = useState('editor');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -33,7 +33,7 @@ function Login({ onLogin }: { onLogin: (editor: Editor) => void }) {
   }
   return <section className="login-card" aria-labelledby="login-title">
     <span className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</span>
-    <h2 id="login-title">Вход редактора</h2>
+    <h2 id="login-title">Вход в teza</h2>
     <p className="muted">Продолжите работу со своими вопросами.</p>
     <form onSubmit={submit}>
       <label htmlFor="username">Имя пользователя</label>
@@ -43,7 +43,7 @@ function Login({ onLogin }: { onLogin: (editor: Editor) => void }) {
       {error && <p id="login-error" className="notice error" role="alert">{error}</p>}
       <button className="primary full" disabled={busy}>{busy ? 'Входим…' : 'Войти в teza →'}</button>
     </form>
-    <p className="small muted">Учётная запись выдаётся администратором. Самостоятельная регистрация пока недоступна.</p>
+    <p className="small muted">Для входа используйте выданную учётную запись. Самостоятельная регистрация пока недоступна.</p>
   </section>;
 }
 
@@ -146,9 +146,9 @@ export default function App() {
     finally { setBusy(false); }
   }
   return <>
-    <a href="#main" className="skip-link">К содержимому</a>
+    <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.scrollIntoView(); }} className="skip-link">К содержимому</a>
     <header className="site-header">
-      <a className="brand" href="#main" aria-label="teza — к содержимому">teza<span className="brand-dot">✳</span></a>
+      <a className="brand" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.scrollIntoView(); }} aria-label="teza — к содержимому">teza<span className="brand-dot">✳</span></a>
       <span className="header-note">МЕСТО ДЛЯ ВОПРОСОВ</span>
       {editor ? <div className="session"><span>{editor.username}</span><button className="text-button" onClick={logout} disabled={blocked}>Выйти ↗</button></div> :
         <button className="outline" onClick={() => setShowLogin(true)} disabled={checking}>Вход редактора ↗</button>}
