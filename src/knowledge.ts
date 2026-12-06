@@ -6,8 +6,15 @@ export type Relation = Schema['RelationView'];
 export type MapView = Schema['MapView'];
 export type MapSummary = Schema['MapSummary'];
 export type Catalogue = Schema['CatalogItem'];
+export type AiJob = Schema['Job'];
+export type AiStart = Schema['Start'];
+export type SimilarArgument = Schema['Similar'];
 export type ArgumentInput = Pick<Argument, 'conclusion' | 'premises' | 'conditions'>;
 export interface KnowledgeStore {
+  startAi?(map: MapView, input: Omit<AiStart, 'version'>): Promise<AiJob>;
+  latestAi?(mapId: string): Promise<AiJob[]>;
+  aiJob?(mapId: string, jobId: string): Promise<AiJob>;
+  similar?(argumentId: string): Promise<SimilarArgument[]>;
   catalog(query: string, page: number): Promise<Catalogue[]>;
   publicGraph(id: string): Promise<MapView>;
   mine(page: number): Promise<MapSummary[]>;

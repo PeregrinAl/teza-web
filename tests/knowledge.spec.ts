@@ -36,6 +36,7 @@ test('real adapter: private create, failed save retained, persistence, links, vi
     if (path.endsWith('/auth/me')) return send({ username: 'editor' });
     if (path.endsWith('/auth/csrf')) return send({ token: 'fixture', headerName: 'X-CSRF-TOKEN' });
     if (method !== 'GET') expect(r.headers()['x-csrf-token']).toBe('fixture');
+    if (path.endsWith('/ai-jobs') || path.endsWith('/similar')) return send([]);
     if (path.endsWith('/public/questions')) return send([]);
     if (path.endsWith('/maps') && method === 'GET') return send(map ? [{ ...map, argumentCount: map.arguments.length }] : []);
     if (path.endsWith('/maps') && method === 'POST') { const input = r.postDataJSON(); map = { id: 'm', questionId: 'q', questionTitle: input.questionTitle, title: input.questionTitle, visibility: 'private', version: 0, arguments: [], relations: [] }; return send(map, 201); }

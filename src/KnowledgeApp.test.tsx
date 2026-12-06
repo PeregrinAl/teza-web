@@ -39,3 +39,22 @@ test('session lookup shows loading before deciding that a personal map is unavai
   expect(await screen.findByText('Карта недоступна без входа')).toBeInTheDocument();
   lookup.mockRestore();
 });
+
+test('real AI extraction requires prepared text and shows persisted job status', async () => {
+  window.location.hash = '/maps/m1';
+  const { api } = await import('./api');
+  const session = vi.spyOn(api, 'me').mockResolvedValue({ username: 'editor' });
+  const startAi = vi.fn().mockResolvedValue({ id: 'job', mapId: 'm1', operation: 'extract', status: 'queued', message: '', model: 'configured-llm', embeddingModel: 'configured-embedding' });
+  const store: KnowledgeStore = { ...demoStore, startAi, latestAi: vi.fn().mockResolvedValue([]), aiJob: vi.fn().mockResolvedValue({ id: 'job', mapId: 'm1', operation: 'extract', status: 'succeeded', message: 'Доводы сохранены.', model: 'configured-llm', embeddingModel: 'configured-embedding' }) };
+  render(<KnowledgeApp store={store} demo={false} />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: /Из комментариев/ }));
+  expect(screen.getByRole('button', { name: 'Извлечь доводы' })).toBeDisabled();
+  await user.type(screen.getByLabelText('Подготовленный текст'), 'Синтетическое рассуждение');
+  await user.type(screen.getByLabelText('Основание и подготовка'), 'Учебный пример');
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByRole('button', { name: 'Извлечь доводы' }));
+  expect(startAi).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }), expect.objectContaining({ operation: 'extract', preparedTextConfirmed: true, sourceType: 'synthetic' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('статус сохранён');
+  session.mockRestore();
+});

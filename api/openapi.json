@@ -221,6 +221,74 @@
         } ]
       }
     },
+    "/api/v1/knowledge/maps/{mapId}/ai-jobs" : {
+      "get" : {
+        "tags" : [ "ai-controller" ],
+        "operationId" : "latest",
+        "parameters" : [ {
+          "name" : "mapId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Job"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "ai-controller" ],
+        "operationId" : "start",
+        "parameters" : [ {
+          "name" : "mapId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Start"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrfToken" : [ ]
+        } ]
+      }
+    },
     "/api/v1/knowledge/maps/{id}/relations" : {
       "post" : {
         "tags" : [ "knowledge-controller" ],
@@ -603,6 +671,72 @@
           }
         },
         "security" : [ ]
+      }
+    },
+    "/api/v1/knowledge/public/arguments/{id}/similar" : {
+      "get" : {
+        "tags" : [ "ai-controller" ],
+        "operationId" : "similar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Similar"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/knowledge/maps/{mapId}/ai-jobs/{jobId}" : {
+      "get" : {
+        "tags" : [ "ai-controller" ],
+        "operationId" : "job",
+        "parameters" : [ {
+          "name" : "mapId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "jobId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/knowledge/maps/{id}" : {
@@ -1024,6 +1158,69 @@
         },
         "required" : [ "fromId", "id", "toId", "type" ]
       },
+      "Start" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "operation" : {
+            "type" : "string",
+            "pattern" : "generate|extract|embeddings"
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 20000,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "sourceType" : {
+            "type" : "string",
+            "enum" : [ "synthetic", "prepared" ]
+          },
+          "preparationNote" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "preparedTextConfirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "operation", "version" ]
+      },
+      "Job" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mapId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "operation" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "embeddingModel" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "embeddingModel", "id", "mapId", "message", "model", "operation", "status" ]
+      },
       "RelationChange" : {
         "type" : "object",
         "properties" : {
@@ -1239,6 +1436,37 @@
           }
         },
         "required" : [ "arguments", "questionId", "questionTitle", "relations" ]
+      },
+      "Similar" : {
+        "type" : "object",
+        "properties" : {
+          "argumentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "conclusion" : {
+            "type" : "string"
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionTitle" : {
+            "type" : "string"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Cosine content similarity, not truth probability"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "argumentId", "conclusion", "model", "questionId", "questionTitle", "score", "type" ]
       },
       "MapSummary" : {
         "type" : "object",

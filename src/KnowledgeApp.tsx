@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import LegacyApp, { Login } from './App';
 import { api, ApiError, errorMessage, type Editor } from './api';
-import { demoStore, demoFill, demoSimilar, type KnowledgeStore, type MapView, type MapSummary, type Catalogue, type Argument, type ArgumentInput, type Relation } from './knowledge';
+import { demoStore, demoFill, demoSimilar, type AiJob, type SimilarArgument, type KnowledgeStore, type MapView, type MapSummary, type Catalogue, type Argument, type ArgumentInput, type Relation } from './knowledge';
 import './knowledge.css';
 import ArgumentGraph from './ArgumentGraph';
 const origins = { manual: 'Вручную', social: 'Из комментариев', ai: 'Создан AI' };
@@ -20,6 +20,14 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
   const [draft, setDraft] = useState<ArgumentInput | null>(null); const [editId, setEditId] = useState<string>();
   const [create, setCreate] = useState(false); const [question, setQuestion] = useState('');
   const [fill, setFill] = useState<'social' | 'ai' | null>(null); const [comments, setComments] = useState('');
+  const [prepared, setPrepared] = useState(false);
+  const [sourceType, setSourceType] = useState<'synthetic' | 'prepared'>('synthetic');
+  const [preparationNote, setPreparationNote] = useState('');
+  const [job, setJob] = useState<AiJob | null>(null);
+  const [similar, setSimilar] = useState<SimilarArgument[]>([]);
+  const [similarLoading, setSimilarLoading] = useState(false);
+  const [similarError, setSimilarError] = useState('');
+  const aiActive = job?.status === 'queued' || job?.status === 'running';
   const [link, setLink] = useState(false); const [fromId, setFromId] = useState(''); const [toId, setToId] = useState('');
   const [relationType, setRelationType] = useState<Relation['type']>('supports');
   const [view, setView] = useState<'map' | 'list'>('map'); const [zoom, setZoom] = useState(1);
@@ -45,6 +53,44 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
     work.catch(e => { if (active) setError(failure(e)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [store, route, query, page, reload, editor]);
+  useEffect(() => {
+    let active = true; setJob(null);
+    if (!demo && personal && map && store.latestAi) store.latestAi(map.id).then(jobs => { if (active) setJob(jobs[0] || null); }).catch(e => { if (active) setError(failure(e)); });
+    return () => { active = false; };
+  }, [demo, personal, map?.id, map?.version, store]);
+  useEffect(() => {
+    if (!job || !aiActive || !store.aiJob) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      store.aiJob!(job.mapId, job.id).then(async next => {
+        if (!active) return;
+        setJob(next);
+        if (next.status !== 'queued' && next.status !== 'running') {
+          const updated = await store.map(job.mapId);
+          if (active) { setMap(updated); setSelected(null); }
+        }
+      }).catch(e => { if (active) { setError(failure(e)); setJob(current => current ? { ...current } : null); } });
+    }, 2000);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [job, aiActive, store]);
+  useEffect(() => {
+    let active = true; setSimilar([]); setSimilarError(''); setSimilarLoading(false);
+    if (!demo && selected && store.similar) {
+      setSimilarLoading(true);
+      store.similar(selected.id).then(items => { if (active) setSimilar(items); }).catch(e => { if (active) setSimilarError(failure(e)); }).finally(() => { if (active) setSimilarLoading(false); });
+    }
+    return () => { active = false; };
+  }, [demo, selected?.id, job?.status, map?.version, store]);
+  async function startAi(operation: 'generate' | 'extract' | 'embeddings') {
+    if (!map || !store.startAi) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const started = await store.startAi(map, { operation, ...(operation === 'extract' ? { text: comments, sourceType, preparationNote, preparedTextConfirmed: prepared } : {}) });
+      setJob(started);
+      if (started.status !== 'queued' && started.status !== 'running') setMap(await store.map(map.id));
+      clearForms(); setComments(''); setPrepared(false); setPreparationNote('');
+    } catch (e) { setError(failure(e)); } finally { setBusy(false); }
+  }
   async function change(work: () => Promise<MapView>, message: string) {
     setBusy(true); setError(''); setNotice('');
     try { setMap(await work()); setSelected(null); clearForms(); setComments(''); setNotice(message); }
@@ -86,7 +132,9 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
           {personal ? <label className={`visibility-label visibility-${map.visibility}`} htmlFor="visibility">Кто видит карту<select id="visibility" value={map.visibility} disabled={busy} onChange={e => { const v = e.target.value as MapView['visibility']; if (v === 'public' && !window.confirm('Открыть доводы карты для всех? Рабочие исходники останутся закрытыми.')) return; void change(() => store.visibility(map, v), v === 'public' ? 'Карта открыта для всех.' : 'Карту снова видите только вы.'); }}><option value="private">Только я</option><option value="public">Все</option></select></label> : <button className="outline" onClick={() => editor ? setCreate(true) : setLogin(true)}>＋ Моя карта вопроса</button>}
         </div>
         <div className="map-toolbar"><div className="segmented" aria-label="Вид карты"><button aria-pressed={view === 'map'} onClick={() => setView('map')}>Карта</button><button aria-pressed={view === 'list'} onClick={() => setView('list')}>Список</button></div><span className="muted small">{map.arguments.length} доводов · {map.relations.length} связей</span>{personal && <button className="primary" disabled={busy || hasDraft} onClick={add}>＋ Добавить довод</button>}</div>
-        {personal && <div className="fill-options"><span className="small muted">Ещё способы наполнения</span><button className="text-button" disabled={busy || hasDraft} onClick={() => setFill('social')}>Вставить комментарии {demo ? '↗' : '· позже'}</button><button className="text-button" disabled={busy || hasDraft} onClick={() => setFill('ai')}>Попросить AI {demo ? '✳' : '· позже'}</button></div>}
+        {personal && <div className="fill-options"><span className="small muted">Ещё способы наполнения</span><button className="text-button" disabled={busy || hasDraft || aiActive} onClick={() => setFill('social')}>Из комментариев ↗</button><button className="text-button" disabled={busy || hasDraft || aiActive} onClick={() => setFill('ai')}>Сгенерировать доводы ✳</button></div>}
+        {!demo && personal && <div className="fill-options"><button className="text-button" disabled={busy || aiActive || !map.arguments.length} onClick={() => void startAi('embeddings')}>Обновить похожесть</button><span className="small muted">До 12 доводов за запуск; просмотр не вызывает AI.</span></div>}
+        {!demo && personal && job && <p role="status" className={`notice ${job.status === 'failed' ? 'error' : ''}`}>{aiActive ? 'AI обрабатывает задание… Можно обновить страницу: статус сохранён.' : job.message}</p>}
         <div className={selected || draft || fill || link ? 'map-workspace details-open' : 'map-workspace'}>
           <section className={`argument-canvas ${view === 'map' ? 'graph-view' : 'list-view'}`} aria-label="Карта доводов">
             {view === 'map' && !!map.arguments.length && <ArgumentGraph key={map.id} map={map} selectedId={selected?.id} zoom={zoom} setZoom={setZoom} editable={personal} busy={busy} removeRelation={r => { if (window.confirm('Удалить эту связь?')) void change(() => store.deleteRelation(map, r.id), 'Связь удалена.'); }} open={a => { if (hasDraft && !window.confirm('Отменить несохранённые изменения?')) return; clearForms(); setSelected(a); }} />}
@@ -96,11 +144,12 @@ export default function KnowledgeApp({ store = demoStore, demo = true }: { store
           </section>
           {selected && <aside className="detail-card"><PanelTop title="ДОВОД" close={() => setSelected(null)} /><span className="tag">{origins[selected.origin]}</span><h2>{selected.conclusion}</h2><h3>На чём основан</h3><p className="preserve-lines">{selected.premises || 'Основания пока не указаны.'}</p>{selected.conditions && <><h3>При каких условиях</h3><p className="preserve-lines">{selected.conditions}</p></>}<p className="small muted">Подтверждающие источники пока не добавлены.</p>
             {personal && <div className="detail-actions"><button className="outline" disabled={busy} onClick={() => { setDraft({ conclusion: selected.conclusion, premises: selected.premises, conditions: selected.conditions }); setEditId(selected.id); setSelected(null); }}>Изменить</button><button className="text-button danger" disabled={busy} onClick={() => { if (window.confirm('Удалить довод и все его связи?')) void change(() => store.deleteArgument(map, selected.id), 'Довод удалён.'); }}>Удалить</button></div>}
+            {!demo && <div className="similar-section"><h3>Похожие аргументы</h3><p className="small muted">Близость содержания, не оценка истинности. Только публичные доводы.</p>{similarLoading ? <p role="status">Загружаем…</p> : similarError ? <p role="alert">{similarError}</p> : similar.length ? similar.map(s => <button className="similar-card" key={s.argumentId} onClick={() => go(`questions/${s.questionId}`)}><strong>{s.conclusion}</strong><span>Вопрос: {s.questionTitle} ↗</span><small>{s.type} · cosine {s.score.toFixed(3)} · {s.model}</small></button>) : <p className="small">Публичных похожих доводов пока нет. {personal && (map.visibility === 'private' ? 'Закрытая карта не участвует в публичной похожести.' : 'Обновите похожесть, если доводы ещё не обработаны.')}</p>}</div>}
             {demo && <div className="similar-section"><h3>Похожие доводы</h3><p className="small muted">Демонстрационные связи · без семантического сравнения</p>{demoSimilar(selected.id).length ? demoSimilar(selected.id).map(s => <button className="similar-card" key={s.argument.id} onClick={() => go(`questions/${s.question.questionId}`)}><strong>{s.argument.conclusion}</strong><span>Вопрос: {s.question.questionTitle} ↗</span><small>similar_to · demo-v1 · отдельный оригинал</small></button>) : <p className="small">В этом примере похожих доводов нет.</p>}</div>}
           </aside>}
           {draft && <aside className="detail-card"><PanelTop title={editId ? 'ИЗМЕНИТЬ ДОВОД' : 'НОВЫЙ ДОВОД'} close={() => { if (window.confirm('Отменить ввод довода?')) setDraft(null); }} /><h2>В чём ваша мысль?</h2><form onSubmit={e => { e.preventDefault(); void change(() => store.saveArgument(map, { ...draft, conclusion: draft.conclusion.trim() }, editId), 'Довод сохранён.'); }}><label htmlFor="conclusion">Довод <span className="required-note">обязательно</span></label><textarea autoFocus id="conclusion" required maxLength={2000} rows={4} value={draft.conclusion} onChange={e => setDraft({ ...draft, conclusion: e.target.value })} disabled={busy} placeholder="Сформулируйте мысль своими словами…" /><details open={!!editId || undefined}><summary>Добавить основания и условия</summary><label htmlFor="premises">Почему вы так считаете? <span className="optional-note">необязательно</span></label><textarea id="premises" rows={4} maxLength={8000} value={draft.premises} disabled={busy} onChange={e => setDraft({ ...draft, premises: e.target.value })} /><label htmlFor="conditions">При каких условиях? <span className="optional-note">необязательно</span></label><textarea id="conditions" rows={2} maxLength={2000} value={draft.conditions} disabled={busy} onChange={e => setDraft({ ...draft, conditions: e.target.value })} /></details><button className="primary full" disabled={busy || !draft.conclusion.trim()}>{busy ? 'Сохраняем…' : 'Сохранить довод'}</button></form></aside>}
           {link && <aside className="detail-card"><PanelTop title="НОВАЯ СВЯЗЬ" close={() => setLink(false)} /><h2>Как связаны доводы?</h2><form onSubmit={e => { e.preventDefault(); void change(() => store.addRelation(map, { fromId, toId, type: relationType }), 'Связь сохранена.'); }}><label htmlFor="from">Этот довод</label><select id="from" value={fromId} onChange={e => setFromId(e.target.value)}>{map.arguments.map(a => <option key={a.id} value={a.id}>{a.conclusion}</option>)}</select><label htmlFor="relation-type">Связь</label><select id="relation-type" value={relationType} onChange={e => setRelationType(e.target.value as Relation['type'])}>{Object.entries(labels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select><label htmlFor="to">С этим доводом</label><select id="to" value={toId} onChange={e => setToId(e.target.value)}>{map.arguments.map(a => <option key={a.id} value={a.id}>{a.conclusion}</option>)}</select>{fromId === toId && <p className="small">Выберите два разных довода.</p>}<button className="primary full" disabled={busy || fromId === toId}>Сохранить связь</button></form></aside>}
-          {fill && <aside className="detail-card"><PanelTop title={fill === 'ai' ? 'ДОПОЛНИТЬ КАРТУ' : 'ИЗ КОММЕНТАРИЕВ'} close={() => setFill(null)} /><h2>{fill === 'ai' ? 'Ещё одна точка зрения' : 'Доводы из обсуждения'}</h2>{demo ? <><p className="notice">Это демонстрация. Кнопка добавит синтетический довод. Введённый текст не обрабатывается и никуда не отправляется.</p>{fill === 'social' && <><label htmlFor="comments">Попробуйте вставку</label><textarea id="comments" maxLength={20000} rows={5} value={comments} onChange={e => setComments(e.target.value)} placeholder="Только синтетический пример, без личных данных" /></>}<button className="primary full" disabled={busy} onClick={() => void change(() => demoFill(map, fill), 'Демонстрационный довод добавлен в карту.')}>Добавить пример в карту</button></> : <p className="muted">Этот способ пока не подключён. Сейчас можно добавлять доводы вручную. Подготовленный текст доступен в разделе «Вопросы и подготовленные тексты».</p>}</aside>}
+          {fill && <aside className="detail-card"><PanelTop title={fill === 'ai' ? 'ДОПОЛНИТЬ КАРТУ' : 'ИЗ КОММЕНТАРИЕВ'} close={() => setFill(null)} /><h2>{fill === 'ai' ? 'Ещё одна точка зрения' : 'Доводы из обсуждения'}</h2>{demo ? <><p className="notice">Это демонстрация. Кнопка добавит синтетический довод. Введённый текст не обрабатывается и никуда не отправляется.</p>{fill === 'social' && <><label htmlFor="comments">Попробуйте вставку</label><textarea id="comments" maxLength={20000} rows={5} value={comments} onChange={e => setComments(e.target.value)} placeholder="Только синтетический пример, без личных данных" /></>}<button className="primary full" disabled={busy} onClick={() => void change(() => demoFill(map, fill), 'Демонстрационный довод добавлен в карту.')}>Добавить пример в карту</button></> : <><p className="small muted">AI добавит до шести доводов и связей. Проверьте смысл перед публикацией.</p>{fill === 'social' && <><label htmlFor="comments">Подготовленный текст</label><textarea id="comments" maxLength={20000} rows={7} value={comments} onChange={e => setComments(e.target.value)} placeholder="Без имён, контактов, ссылок на участников и узнаваемых подробностей" /><label htmlFor="source-type">Тип материала</label><select id="source-type" value={sourceType} onChange={e => setSourceType(e.target.value as 'synthetic' | 'prepared')}><option value="synthetic">Синтетический пример</option><option value="prepared">Разрешённый обезличенный материал</option></select><label htmlFor="preparation-note">Основание и подготовка</label><textarea id="preparation-note" maxLength={1000} rows={2} value={preparationNote} onChange={e => setPreparationNote(e.target.value)} placeholder="Без личных данных: почему материал допустим и как подготовлен" /><label><input type="checkbox" checked={prepared} onChange={e => setPrepared(e.target.checked)} /> Подтверждаю право передать материал AI, отсутствие идентифицирующих сведений и готовность к публикации обезличенного пересказа.</label><p className="small muted">Извлечение выполняет AI; происхождение доводов — комментарии. Исходный текст не сохраняется и не публикуется. Неявные основания не достраиваются.</p></>}<button className="primary full" disabled={busy || aiActive || (fill === 'social' && (!prepared || !comments.trim() || !preparationNote.trim()))} onClick={() => void startAi(fill === 'ai' ? 'generate' : 'extract')}>{fill === 'ai' ? 'Сгенерировать доводы' : 'Извлечь доводы'}</button></>}</aside>}
         </div>
       </>}
       {(route === 'catalog' || listMine) && <nav className="pagination" aria-label="Страницы"><button className="outline" disabled={page === 0 || loading} onClick={() => setPage(p => p - 1)}>← Назад</button><span>Страница {page + 1}</span><button className="outline" disabled={loading || (listMine ? mine.length : items.length) < 20} onClick={() => setPage(p => p + 1)}>Далее →</button></nav>}

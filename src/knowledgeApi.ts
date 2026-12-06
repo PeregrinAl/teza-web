@@ -5,6 +5,10 @@ const base = '/knowledge';
 const mapPath = (m: MapView) => `${base}/maps/${encodeURIComponent(m.id)}`;
 const json = <T,>(path: string, method: string, data: unknown) => write<T>(path, method, JSON.stringify(data), 'application/json');
 export const realStore: KnowledgeStore = {
+  startAi: (m, input) => json(`${mapPath(m)}/ai-jobs`, 'POST', { ...input, version: m.version } satisfies components['schemas']['Start']),
+  latestAi: id => request(`${base}/maps/${encodeURIComponent(id)}/ai-jobs`),
+  aiJob: (id, jobId) => request(`${base}/maps/${encodeURIComponent(id)}/ai-jobs/${encodeURIComponent(jobId)}`),
+  similar: id => request(`${base}/public/arguments/${encodeURIComponent(id)}/similar`),
   catalog: (q, page) => request<Catalogue[]>(`${base}/public/questions?q=${encodeURIComponent(q)}&page=${page}`),
   publicGraph: async id => {
     const graph = await request<components['schemas']['PublicGraph']>(`${base}/public/questions/${encodeURIComponent(id)}`);

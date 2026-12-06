@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/knowledge/maps/{mapId}/ai-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latest"];
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/knowledge/maps/{id}/relations": {
         parameters: {
             query?: never;
@@ -172,6 +188,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["graph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/public/arguments/{id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["similar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/knowledge/maps/{mapId}/ai-jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["job"];
         put?: never;
         post?: never;
         delete?: never;
@@ -372,6 +420,27 @@ export interface components {
             /** @enum {string} */
             type: "supports" | "rebuts" | "undercuts";
         };
+        Start: {
+            /** Format: int64 */
+            version: number;
+            operation: string;
+            text?: string;
+            /** @enum {string} */
+            sourceType?: "synthetic" | "prepared";
+            preparationNote?: string;
+            preparedTextConfirmed?: boolean;
+        };
+        Job: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mapId: string;
+            operation: string;
+            status: string;
+            message: string;
+            model: string;
+            embeddingModel: string;
+        };
         RelationChange: {
             /** Format: int64 */
             version: number;
@@ -448,6 +517,21 @@ export interface components {
             questionTitle: string;
             arguments: components["schemas"]["ArgumentView"][];
             relations: components["schemas"]["RelationView"][];
+        };
+        Similar: {
+            /** Format: uuid */
+            argumentId: string;
+            conclusion: string;
+            /** Format: uuid */
+            questionId: string;
+            questionTitle: string;
+            model: string;
+            /**
+             * Format: double
+             * @description Cosine content similarity, not truth probability
+             */
+            score: number;
+            type: string;
         };
         MapSummary: {
             /** Format: uuid */
@@ -620,6 +704,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MapView"];
+                };
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Job"][];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Start"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Job"];
                 };
             };
         };
@@ -866,6 +998,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicGraph"];
+                };
+            };
+        };
+    };
+    similar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Similar"][];
+                };
+            };
+        };
+    };
+    job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Job"];
                 };
             };
         };
