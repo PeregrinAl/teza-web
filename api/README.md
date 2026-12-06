@@ -11,7 +11,7 @@ manifest из этой папки. Затем `npm run generate:api`, прове
 
 URL окружения удаляется при экспорте: UI использует относительный `/api/v1`.
 
-Текущий снимок: backend `6a173b147ca91da75fb7625d7f6aed67e65a74b6`,
-[успешный CI](https://github.com/PeregrinAl/teza-backend/actions/runs/47670521596).
-SHA-256 ZIP: `c0a64955d995bafd83fb96ac0fdd1924613ab1235ffe53f523eaa2bd0f5e0fa8`.
+Текущий снимок: backend `a46790099122c2c5f062ad0496e22947d84041b0`,
+[успешный CI](https://github.com/PeregrinAl/teza-backend/actions/runs/47673328112).
+SHA-256 ZIP: `cd3509f6cac10cf5280936654fefadf241c0af7384b0b1426b1ba882bae55ba8`.
 Доменный интерфейс и реальный адаптер используют сгенерированные DTO, включая AI-задания и similar_to.

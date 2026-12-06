@@ -745,8 +745,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Background job accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
