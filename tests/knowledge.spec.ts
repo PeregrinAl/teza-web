@@ -9,6 +9,18 @@ test('demo: navigation, real graph movement, related question and transient noti
   expect(await node.getAttribute('style')).not.toBe(before);
   const box = await handle.boundingBox();
   if (box) { await page.mouse.move(box.x + 20, box.y + 15); await page.mouse.down(); await page.mouse.move(box.x + 50, box.y + 60, { steps: 6 }); await page.mouse.up(); }
+  const afterHeader = await node.getAttribute('style');
+  const body = node.locator('.graph-node-open h3');
+  await body.scrollIntoViewIfNeeded();
+  const bodyBox = await body.boundingBox(); expect(bodyBox).not.toBeNull();
+  await page.mouse.move(bodyBox!.x + 25, bodyBox!.y + 12);
+  await page.mouse.down(); await page.mouse.move(bodyBox!.x + 65, bodyBox!.y + 42, { steps: 6 }); await page.mouse.up();
+  expect(await node.getAttribute('style')).not.toBe(afterHeader);
+  await expect(page.locator('.detail-card')).toHaveCount(0);
+  const afterBody = await node.getAttribute('style');
+  await node.getByRole('button', { name: 'Свернуть основания' }).click();
+  expect(await node.getAttribute('style')).toBe(afterBody);
+  await expect(node.getByRole('button', { name: 'Развернуть основания' })).toBeVisible();
   await page.screenshot({ path: `test-results/knowledge-graph-${test.info().project.name}.png`, fullPage: true });
   await page.getByRole('button', { name: /Изменения лучше начать.*Открыть довод/ }).click();
   await page.getByRole('button', { name: /Сначала стоит проверить временное ограничение.*Вопрос/ }).click();
