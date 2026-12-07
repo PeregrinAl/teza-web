@@ -7,9 +7,14 @@ test('duel demo: last-attempt success, role change, victory and review without A
   await expect(page.getByText('Учебная партия: реплики и решения подготовлены заранее, AI не вызывается')).toBeVisible();
   await page.getByRole('radio', { name: '2 попыток', exact: true }).check();
   await page.getByRole('button', { name: /Начать дуэль/ }).click();
+  const fullArgument = page.locator('.full-argument');
+  await fullArgument.locator('summary').press('Enter');
+  await expect(fullArgument.locator('p')).toBeVisible();
+  await fullArgument.locator('summary').press('Enter');
   await page.getByRole('radio', { name: /Ты просто не любишь автомобилистов/ }).check();
   await page.getByRole('button', { name: 'Предъявить контраргумент →' }).click();
   await expect(page.getByLabel('Осталось попыток: 1 из 2', { exact: true })).toBeVisible();
+  await expect(page.locator('.attempt-tokens .available')).toHaveCount(1);
   await page.getByRole('radio', { name: /Снижение шума не оправдывает/ }).check();
   await page.getByRole('button', { name: 'Предъявить контраргумент →' }).click();
   await expect(page.getByText('Ход Миры', { exact: true })).toBeVisible();
