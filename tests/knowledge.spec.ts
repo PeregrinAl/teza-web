@@ -17,6 +17,20 @@ test('demo: navigation, real graph movement, related question and transient noti
   await page.mouse.down(); await page.mouse.move(bodyBox!.x + 65, bodyBox!.y + 42, { steps: 6 }); await page.mouse.up();
   expect(await node.getAttribute('style')).not.toBe(afterHeader);
   await expect(page.locator('.detail-card')).toHaveCount(0);
+  if (test.info().project.name === 'mobile') {
+    const touchBox = (await body.boundingBox())!;
+    const initialLeft = await node.evaluate(el => parseFloat((el as HTMLElement).style.left));
+    const input = await page.context().newCDPSession(page);
+    const x = touchBox.x + 25, y = touchBox.y + 12;
+    await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 5; step++) await input.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{ x: x + step * 10, y: y + step * 6 }],
+    });
+    await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => node.evaluate(el => parseFloat((el as HTMLElement).style.left))).toBeCloseTo(initialLeft + 50, 0);
+    await expect(page.locator('.detail-card')).toHaveCount(0);
+    await input.detach();
+  }
   const afterBody = await node.getAttribute('style');
   await node.getByRole('button', { name: 'Свернуть основания' }).click();
   expect(await node.getAttribute('style')).toBe(afterBody);

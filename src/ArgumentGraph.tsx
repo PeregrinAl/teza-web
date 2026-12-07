@@ -49,7 +49,7 @@ export default function ArgumentGraph({ map, selectedId, open, zoom, setZoom, ed
   }
   return <div className="graph-shell">
     <div className="graph-controls"><span>Перетаскивайте узлы или свободное поле</span><div><button aria-label="Уменьшить карту" onClick={() => setZoom(Math.max(.4, zoom - .15))}>−</button><button onClick={() => { setZoom(1); setPositions({}); }}>Сбросить</button><button aria-label="Увеличить карту" onClick={() => setZoom(Math.min(1.6, zoom + .15))}>＋</button></div></div>
-    <div ref={canvas} className="graph-scroll" aria-label="Поле карты" tabIndex={0} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onPointerDown={e => { if ((e.target as Element).closest('button,article,[role=button]')) return; start(e); }}>
+    <div ref={canvas} className="graph-scroll" aria-label="Поле карты" tabIndex={0} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={e => { if (drag.current?.target === e.target) stop(); }} onPointerDown={e => { if ((e.target as Element).closest('button,article,[role=button]')) return; start(e); }}>
       <div className="graph-stage" style={{ width, height, zoom }}>
         <svg className="graph-edges" width={width} height={height} aria-label="Направленные связи">
           <defs>{Object.keys(relationNames).map(t => <marker key={t} id={`arrow-${t}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className={`edge-arrow ${t}`} /></marker>)}</defs>
